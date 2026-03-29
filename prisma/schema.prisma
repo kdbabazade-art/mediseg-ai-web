@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  STAFF
+}
+
+enum CaseStatus {
+  PENDING
+  ANALYZING
+  COMPLETE
+  FAILED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  role         Role     @default(STAFF)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  cases        Case[]
+}
+
+model Case {
+  id          String      @id @default(cuid())
+  patientCode String
+  imageType   String
+  imageUrl    String
+  heatmapUrl  String?
+  riskScore   Float?
+  aiSummary   String?     @db.Text
+  doctorNote  String?     @db.Text
+  status      CaseStatus  @default(PENDING)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports     Report[]
+  events      CaseEvent[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  caseId    String
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([caseId])
+}
+
+model CaseEvent {
+  id        String   @id @default(cuid())
+  caseId    String
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  label     String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([caseId])
+}
